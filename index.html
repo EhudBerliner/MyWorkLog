@@ -629,7 +629,7 @@ details summary::-webkit-details-marker{display:none}
       <a id="menu-sheet-link" href="#" target="_blank" rel="noopener" style="display:none;align-items:center;gap:7px;font-size:.8rem;color:var(--blue);text-decoration:none;padding:3px 2px">
         <span data-i18n="menuOpenSheet">📊 פתח גיליון הדיווחים</span>
       </a>
-      <span id="menu-vbadge" class="vbadge" data-i18n-attr="title" data-i18n="menuVersionTooltip" title="לחץ לאיפוס">v3.7.0</span>
+      <span id="menu-vbadge" class="vbadge" data-i18n-attr="title" data-i18n="menuVersionTooltip" title="לחץ לאיפוס">v4.5.8</span>
     </div>
   </aside>
 
@@ -641,7 +641,7 @@ details summary::-webkit-details-marker{display:none}
         <span class="hdr-name">MyWorkLog</span>
       </div>
       <div class="hdr-acts">
-        <span id="version-badge" class="vbadge" data-i18n="menuVersionTooltip" data-i18n-attr="title" title="לחץ לאיפוס">v3.7.0</span>
+        <span id="version-badge" class="vbadge" data-i18n="menuVersionTooltip" data-i18n-attr="title" title="לחץ לאיפוס">v4.5.8</span>
       </div>
     </div>
   </header>
@@ -693,14 +693,12 @@ details summary::-webkit-details-marker{display:none}
         <div class="fg">
           <label class="flbl" data-i18n="labelProject">פרויקט <span style="color:var(--red);font-size:.75rem">*</span></label>
           <input type="text" id="task-project" class="fi" list="projects-list"
-            data-i18n="placeholderProj" data-i18n-attr="placeholder"
-            data-i18n="placeholderProjRequired" data-i18n-attr="placeholder" placeholder="שם הFprojected (חובה)"/>
+            data-i18n="placeholderProjRequired" data-i18n-attr="placeholder" placeholder="שם הפרויקט (חובה)"/>
           <datalist id="projects-list"></datalist>
         </div>
         <div class="fg">
           <label class="flbl" data-i18n="labelDescription">תיאור <span style="color:var(--text3);font-weight:400">(אופציונלי)</span></label>
           <textarea id="task-desc" class="fi" rows="3"
-            data-i18n="placeholderDesc" data-i18n-attr="placeholder"
             data-i18n="placeholderDesc" data-i18n-attr="placeholder" placeholder="מה בוצע..."></textarea>
         </div>
         <div class="fg">
@@ -766,7 +764,7 @@ details summary::-webkit-details-marker{display:none}
           <span class="pending-pill-text">
             <b><span id="pending-count">0</span> דיווחים</b> <span data-i18n="pendingWaiting">ממתינים לשליחה</span>
           </span>
-          <button class="btn-g sm" id="btn-sync" data-i18n="btnSync" style="flex-shrink:0;font-size:.75rem;padding:7px 12px" data-i18n="btnSyncPending">↑ שלח</button>
+          <button class="btn-g sm" id="btn-sync" data-i18n="btnSyncPending" style="flex-shrink:0;font-size:.75rem;padding:7px 12px">↑ שלח</button>
         </div>
       </div>
     </section>
@@ -1148,7 +1146,7 @@ details summary::-webkit-details-marker{display:none}
               </div>
               <div class="about-row">
                 <span class="about-lbl">גרסה</span>
-                <span class="about-val" id="about-version">v3.7.0</span>
+                <span class="about-val" id="about-version">v4.5.8</span>
               </div>
               <div class="about-row">
                 <span class="about-lbl">סטטוס PWA</span>
@@ -1335,7 +1333,7 @@ details summary::-webkit-details-marker{display:none}
   </div>
 </div>
 
-<!-- CHANGELOG MODAL  v3.7.0 -->
+<!-- CHANGELOG MODAL  v4.5.8 -->
 <div id="modal-changelog" class="moverlay hidden" role="dialog" aria-modal="true">
   <div class="mbox" style="max-height:88dvh;display:flex;flex-direction:column">
     <div class="mhdr" style="position:sticky;top:0;background:var(--bg1);z-index:2">
@@ -1344,7 +1342,7 @@ details summary::-webkit-details-marker{display:none}
     </div>
     <div class="mbody" style="flex:1;overflow-y:auto;gap:0;padding:0" id="changelog-body">
       <div style="padding:4px 0 8px">
-        <div class="changelog-ver"><div class="changelog-badge">v3.7.0</div><div class="changelog-items"><div class="changelog-item new">&#9999;&#65039; &#1506;&#1512;&#1497;&#1499;&#1514; &#1491;&#1497;&#1493;&#1493;&#1495;&#1497;&#1501; &#1511;&#1497;&#1497;&#1502;&#1497;&#1501;</div><div class="changelog-item new">&#128203; Change Log</div></div></div>
+        <div class="changelog-ver"><div class="changelog-badge">v4.5.8</div><div class="changelog-items"><div class="changelog-item new">&#9999;&#65039; &#1506;&#1512;&#1497;&#1499;&#1514; &#1491;&#1497;&#1493;&#1493;&#1495;&#1497;&#1501; &#1511;&#1497;&#1497;&#1502;&#1497;&#1501;</div><div class="changelog-item new">&#128203; Change Log</div></div></div>
         <div class="changelog-ver"><div class="changelog-badge">v3.6.0</div><div class="changelog-items"><div class="changelog-item">&#127796; &#1513;&#1489;&#1514;&#1493;&#1503;</div><div class="changelog-item">&#128221; &#1514;&#1497;&#1488;&#1493;&#1512; &#1500;&#1505;&#1497;&#1493;&#1493;&#1490; &#1497;&#1493;&#1501;</div><div class="changelog-item">&#128197; &#1497;&#1497;&#1510;&#1493;&#1488; Excel &#1500;&#1514;&#1511;&#1493;&#1508;&#1492;</div></div></div>
         <div class="changelog-ver"><div class="changelog-badge">v3.5.0</div><div class="changelog-items"><div class="changelog-item">&#128203; &#1492;&#1490;&#1491;&#1512;&#1493;&#1514; &#1502;&#1513;&#1497;&#1502;&#1493;&#1514; &#1490;&#1500;&#1493;&#1489;&#1500;&#1497;&#1493;&#1514;</div><div class="changelog-item">&#128279; &#1505;&#1504;&#1499;&#1512;&#1493;&#1503; &#1502;&#1513;&#1497;&#1502;&#1493;&#1514;</div></div></div>
         <div class="changelog-ver"><div class="changelog-badge">v3.3.0 &#8211; v3.4.0</div><div class="changelog-items"><div class="changelog-item">&#127959; &#1502;&#1504;&#1492;&#1500; &#1508;&#1512;&#1493;&#1497;&#1511;&#1496;&#1497;&#1501; &#1493;&#1500;&#1511;&#1493;&#1495;&#1493;&#1514;</div><div class="changelog-item">&#128027; &#1514;&#1497;&#1511;&#1493;&#1504;&#1497; &#1489;&#1488;&#1490;&#1497;&#1501;</div></div></div>
@@ -1825,7 +1823,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (window.NotificationSystem) {
-      NotificationSystem.init(typeof VER !== 'undefined' ? VER : '3.7.0');
+      NotificationSystem.init(typeof VER !== 'undefined' ? VER : '4.5.8');
     }
 
 if (window.history && window.history.replaceState) {
@@ -2037,7 +2035,7 @@ function backBtnInit(){
 /* VERSION */
 function verCheck(){
   const prev = store(K.ver);
-  const isUpgrade = prev && prev !== (typeof VER !== 'undefined' ? VER : '3.7.0'); // הגנה מפני VER חסר
+  const isUpgrade = prev && prev !== (typeof VER !== 'undefined' ? VER : '4.5.8'); // הגנה מפני VER חסר
 
   if(isUpgrade){
     // יצירת גיבוי למקרה של קריסה במיגרציה (Rollback Mechanism)
@@ -2152,7 +2150,7 @@ function applyTheme(th){
   // sync menu button label
   const btn=$('menu-theme-btn');
   if(btn){btn.textContent=dark?t('menuThemeLight'):t('menuThemeDark');btn.classList.toggle('theme-active',dark);}
-  // v3.7.0: sync settings label
+  // v4.5.8: sync settings label
   themeSettingsSync();
 }
 
@@ -3039,7 +3037,7 @@ function hItem(r,showDel=false){
 }
 
 /* ────────────────────────────────────────────────────
-   EDIT REPORT  v3.7.0
+   EDIT REPORT  v4.5.8
 ──────────────────────────────────────────────────── */
 let _editRepId = null;
 let _editRepCat = 'entry';
@@ -4026,7 +4024,7 @@ function openM(id){
     prefsLoadUI();projChipsRender();
     const lang=window._lang||'he';
     document.querySelectorAll('.seg-btn[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
-    // v3.7.0 additions
+    // v4.5.8 additions
     profileLoad();
     roundingLoad();
     themeSettingsSync();
@@ -4050,7 +4048,7 @@ function settingsSave(){
     else localStorage.removeItem(K.maxLocal);
   }
   prefsSave();
-  profileSave(); // v3.7.0
+  profileSave(); // v4.5.8
   toast(t('toastSettingsSaved'),'success');buzz([20,20,40]);closeM('modal-settings');updateMenuSheetLink();
 }
 
@@ -4519,7 +4517,7 @@ function scrollInit(){
 }
 
 /* ═══════════════════════════════════════════════════════
-   SETTINGS TABS  v3.7.0
+   SETTINGS TABS  v4.5.8
    ═══════════════════════════════════════════════════════ */
 let _lastSettingsTab = null;
 
@@ -4540,7 +4538,7 @@ function switchSettingsTab(id){
 }
 
 /* ═══════════════════════════════════════════════════════
-   PROFILE  v3.7.0
+   PROFILE  v4.5.8
    ═══════════════════════════════════════════════════════ */
 function profileLoad(){
   const p=store(K.profile)||{name:'',role:''};
@@ -4582,7 +4580,7 @@ function profileInit(){
 }
 
 /* ═══════════════════════════════════════════════════════
-   TIME ROUNDING  v3.7.0
+   TIME ROUNDING  v4.5.8
    ═══════════════════════════════════════════════════════ */
 function roundingInit(){
   document.querySelectorAll('.seg-btn[data-round]').forEach(btn=>{
@@ -4613,7 +4611,7 @@ function applyRounding(timeStr){
 }
 
 /* ═══════════════════════════════════════════════════════
-   CLIENTS / PROJECTS / TASKS  v3.7.0
+   CLIENTS / PROJECTS / TASKS  v4.5.8
    ═══════════════════════════════════════════════════════ */
 
 
@@ -4632,7 +4630,7 @@ function applyRounding(timeStr){
 /* ── CRM Init ─────────────────────────────────────────── */
 
 /* ═══════════════════════════════════════════════════════
-   EXPORT  v3.7.0
+   EXPORT  v4.5.8
    ═══════════════════════════════════════════════════════ */
 function exportCSV(){
   const reps=store(K.reps)||[];
@@ -4682,7 +4680,7 @@ async function exportXLSX(){
   }catch(e){toast('❌ שגיאה בייצוא: '+e.message,'error',4000);}
 }
 
-/* ─ Period Excel Export (2 sheets: Attendance + Tasks)  v3.7.0 ─ */
+/* ─ Period Excel Export (2 sheets: Attendance + Tasks)  v4.5.8 ─ */
 async function buildReportWorkbook(fromDate, toDate){
   /* Build and return { wb, attRows, taskRows, wsRows, wlRows, projRows, filename }
      Throws on error — callers handle catch. */
@@ -4964,7 +4962,7 @@ function aboutTabRender(){
 }
 
 /* ═══════════════════════════════════════════════════════
-   THEME BUTTON IN SETTINGS  v3.7.0
+   THEME BUTTON IN SETTINGS  v4.5.8
    ═══════════════════════════════════════════════════════ */
 function themeSettingsSync(){
   const isDark=!document.body.classList.contains('light');
@@ -4973,7 +4971,7 @@ function themeSettingsSync(){
 }
 
 /* ═══════════════════════════════════════════════════════
-   WORKCAL SYNC INLINE (in connection tab)  v3.7.0
+   WORKCAL SYNC INLINE (in connection tab)  v4.5.8
    ═══════════════════════════════════════════════════════ */
 function wstdSyncStatusInline(){
   const el=$('wstandard-sync-status-inline');if(!el)return;
