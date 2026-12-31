@@ -17,9 +17,22 @@ const K = {
   ver:       'mwl_version',
   sheetUrl:  'mwl_sheet_url',
   wstandard: 'mwl_wstandard',           // WorkStandard local cache
+  wstdQ:     'mwl_wstandard_queue',     // offline WorkStandard queue
+  wstdSync:  'mwl_wstandard_sync',      // last WorkStandard sync timestamp
+  lastSync:  'mwl_last_full_sync',      // last full/delta sync timestamp
+  etagReps:  'mwl_etag_reports',        // legacy ETag key (removed in Stage 3)
+  scroll:    'mwl_scroll',              // main scroll position
   profile:   'mwl_profile',             // {name, role}
   rounding:  'mwl_rounding',            // 0 | 5 | 10 | 15
+  maxLocal:  'mwl_max_local_records',   // max local records cap (default 3000)
 };
+
+const DEFAULT_MAX_LOCAL_RECORDS = 3000;
+function getMaxLocalRecords() {
+  const n = parseInt(store(K.maxLocal), 10);
+  if (!Number.isFinite(n) || n < 100) return DEFAULT_MAX_LOCAL_RECORDS;
+  return Math.min(n, 20000);
+}
 
 /* ── Runtime state ── */
 const ST = {
