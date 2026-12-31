@@ -1,4 +1,4 @@
-//  MyWorkLog – Google Apps Script  v6.17 
+//  MyWorkLog – Google Apps Script  v6.18 
 // ============================================================
 
 const SHEET_NAME        = 'WorkLog';
@@ -72,38 +72,45 @@ function parseTelemetry(data) {
 // ─────────────────────────────────────────────────────────────────────────────
 //  doPost - WITH LOCK SERVICE & FAST SERVER-SIDE DEDUPLICATION
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+//  doPost - WITH LOCK SERVICE & FULL SERVER-SIDE DEDUPLICATION
+// ─────────────────────────────────────────────────────────────────────────────
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(3000)) {
-    return ok('נשמר (שרת עמוס, עובד ברקע)');
+  if (!lock.tryLock(10000)) {
+    return errResp('server_busy');
   }
+
+  const finish = (msg) => {
+    SpreadsheetApp.flush();
+    return ok(msg);
+  };
 
   try {
     if (!e || !e.postData || !e.postData.contents) return errResp('No payload');
     const data = JSON.parse(e.postData.contents);
 
-    if (data.action === 'setDayStandard')       return ok(updateWorkStandard(data.date, data.weekDay, data.stdHours, data.notes||'', data.description||''));
-    if (data.action === 'addProject')            return ok(addProject(data.project));
-    if (data.action === 'deleteProject')         return ok(deleteProject(data.project));
-    if (data.action === 'addClient')            return ok(addClient(data.id, data.name));
-    if (data.action === 'deleteClient')         return ok(deleteClient(data.id));
-    if (data.action === 'addClientProject')     return ok(addClientProject(data.id, data.clientId, data.name));
-    if (data.action === 'deleteClientProject') return ok(deleteClientProject(data.id));
-    if (data.action === 'delete')               { deleteById(data.id, data.category, data.report_date); return ok('נמחק'); }
-    if (data.action === 'editReport')           return ok(editReport(data));
+    if (data.action === 'setDayStandard')       return finish(updateWorkStandard(data.date, data.weekDay, data.stdHours, data.notes||'', data.description||''));
+    if (data.action === 'addProject')            return finish(addProject(data.project));
+    if (data.action === 'deleteProject')         return finish(deleteProject(data.project));
+    if (data.action === 'addClient')            return finish(addClient(data.id, data.name));
+    if (data.action === 'deleteClient')         return finish(deleteClient(data.id));
+    if (data.action === 'addClientProject')     return finish(addClientProject(data.id, data.clientId, data.name));
+    if (data.action === 'deleteClientProject') return finish(deleteClientProject(data.id));
+    if (data.action === 'delete')               { deleteById(data.id, data.category, data.report_date); return finish('נמחק'); }
+    if (data.action === 'editReport')           return finish(editReport(data));
 
     const ss   = SpreadsheetApp.getActiveSpreadsheet();
     const main = getOrCreateSheet(ss, SHEET_NAME, HEADERS);
 
-    // 🛡️ חסימת כפילויות מואצת (200 שורות אחרונות בלבד)
+    // 🛡️ חסימת כפילויות מלאה על כל עמודת Record_ID (עמודה 7)
     if (data.id) {
+      const targetId = String(data.id).trim();
       const lastRow = main.getLastRow();
-      if (lastRow > 1) {
-        const checkCount = Math.min(200, lastRow - 1);
-        const startRow = lastRow - checkCount + 1;
-        const idCol = main.getRange(startRow, 7, checkCount, 1).getValues();
+      if (targetId && lastRow > 1) {
+        const idCol = main.getRange(2, 7, lastRow - 1, 1).getValues();
         for (let i = idCol.length - 1; i >= 0; i--) {
-          if (String(idCol[i][0]).trim() === String(data.id).trim()) {
+          if (String(idCol[i][0]).trim() === targetId) {
             return ok('נשמר (כפילות סוננה בשרת)');
           }
         }
@@ -121,10 +128,9 @@ function doPost(e) {
     if (data.category === 'entry' || data.category === 'exit') rebuildDayAttendance(ss, data.report_date);
     if (data.category === 'task') updateTasksLog(ss, data);
 
-    SpreadsheetApp.flush();
-    return ok('נשמר');
-  } catch (err) { 
-    return errResp(err.toString()); 
+    return finish('נשמר');
+  } catch (err) {
+    return errResp(err.toString());
   } finally {
     lock.releaseLock();
   }
