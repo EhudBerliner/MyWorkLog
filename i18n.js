@@ -79,6 +79,7 @@ const I18N = {
   toastSettingsSaved: { he: '✅ הגדרות נשמרו',              en: '✅ Settings saved' },
   toastDataCleared:   { he: 'נמחק',                          en: 'Cleared' },
   toastSynced:        { he: (n) => `✅ נשלחו ${n} דיווחים`, en: (n) => `✅ Synced ${n} reports` },
+  toastNoProject:     { he: '⚠️ יש לבחור או להזין פרויקט',   en: '⚠️ Select or enter a project' },
   toastNoDesc:        { he: '⚠️ יש להזין תיאור משימה',      en: '⚠️ Enter task description' },
   toastNoTime:        { he: '⚠️ יש לבחור תאריך ושעה',       en: '⚠️ Select date and time' },
   toastNoDuration:    { he: '⚠️ יש להזין משך זמן',          en: '⚠️ Enter a duration' },
