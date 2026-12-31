@@ -1,6 +1,6 @@
-// MyWorkLog Service Worker v4.5.7
-// Strategy: Cache-First for app shell, Network-First for GAS API calls
-const APP_VERSION = '4.5.7';
+// MyWorkLog Service Worker v4.5.8
+// Strategy: Cache-First for app shell, Network-First for external fonts/CDN
+const APP_VERSION = '4.5.8';
 const CACHE_SHELL = `mwl-shell-${APP_VERSION}`;
 const CACHE_DATA  = `mwl-data-${APP_VERSION}`;
 
@@ -13,18 +13,18 @@ const SHELL_ASSETS = [
   './manifest.json',
 ];
 
-// ── Install: pre-cache app shell ──────────────────────────────
+// ── Install: pre-cache app shell (wait for safe activation) ───
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE_SHELL)
       .then(c => Promise.allSettled(
         SHELL_ASSETS.map(u => c.add(u).catch(() => {}))
       ))
-      .then(() => self.skipWaiting())
   );
 });
 
-// ── Activate: delete old caches ───────────────────────────────
+
+// ── Activate: delete old caches (controllerchange handles reload once) ──
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
@@ -33,15 +33,6 @@ self.addEventListener('activate', e => {
           .map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: 'window' }))
-      .then(clients => {
-        // After taking control, reload all open tabs so they get fresh assets
-        clients.forEach(client => {
-          if (client.url && 'navigate' in client) {
-            client.navigate(client.url);
-          }
-        });
-      })
   );
 });
 
@@ -52,10 +43,10 @@ self.addEventListener('fetch', e => {
   // Skip non-GET
   if (e.request.method !== 'GET') return;
 
-  // GAS endpoint calls — Network only (external domain, no-cors)
-  // These are always opaque responses; don't cache them
+  // GAS endpoint & non-font Google API calls — Network only
   if (url.hostname.includes('script.google.com') ||
-      url.hostname.includes('googleapis.com')) {
+      url.hostname.includes('script.googleusercontent.com') ||
+      (url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com'))) {
     return; // let browser handle normally
   }
 
@@ -81,7 +72,8 @@ if (url.origin === self.location.origin) {
 });
 
 async function cacheFirstStrategy(req) {
-  const cached = await caches.match(req);
+  const shell = await caches.open(CACHE_SHELL);
+  const cached = await shell.match(req, { ignoreSearch: true });
   if (cached) return cached;
   try {
     const res = await fetch(req);
