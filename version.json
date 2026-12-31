@@ -1,5 +1,5 @@
 {
-  "version": "4.5.7",
+  "version": "4.5.8",
   "buildDate": "2026-12-31",
-  "changelog": "v4.4.5: fix sync button — debounce+disable during sync; clear queue before send to prevent duplicate rows"
+  "changelog": "v4.5.8: remove legacy ETag/If-None-Match; fix SW cache ignoreSearch & Google Fonts; deduplicate online/visibility listeners and GAS helpers; sync version labels"
 }
