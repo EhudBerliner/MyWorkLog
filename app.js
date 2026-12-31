@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════
-   MyWorkLog · App Core  v4.5.7
+   MyWorkLog · App Core  v4.5.8
    ═══════════════════════════════════════════════════════ */
 
-const VER = '4.5.7';
+const VER = '4.5.8';
 
 /* ── Storage keys ── */
 const K = {
@@ -20,7 +20,6 @@ const K = {
   wstdQ:     'mwl_wstandard_queue',     // offline WorkStandard queue
   wstdSync:  'mwl_wstandard_sync',      // last WorkStandard sync timestamp
   lastSync:  'mwl_last_full_sync',      // last full/delta sync timestamp
-  etagReps:  'mwl_etag_reports',        // legacy ETag key (removed in Stage 3)
   scroll:    'mwl_scroll',              // main scroll position
   profile:   'mwl_profile',             // {name, role}
   rounding:  'mwl_rounding',            // 0 | 5 | 10 | 15
