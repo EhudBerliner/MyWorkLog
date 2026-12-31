@@ -1110,7 +1110,19 @@ details summary::-webkit-details-marker{display:none}
           </div>
         </div>
 
-      <!-- CLEAR DATA -->
+        <!-- MAX LOCAL RECORDS -->
+        <div class="sset-group">
+          <div class="sset-label">💾 מגבלת שמירה מקומית</div>
+          <div class="sset-block">
+            <div class="sset-row">
+              <label class="sset-row-label" for="settings-max-local">מספר דיווחים מקסימלי במכשיר</label>
+              <div class="sset-row-sub">ברירת מחדל: 3000. טווח מותר: 100–20000</div>
+              <input type="number" id="settings-max-local" class="fi" style="margin-top:4px" min="100" max="20000" step="100" placeholder="3000"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLEAR DATA -->
         <div class="sset-group">
           <div class="sset-label" data-i18n="settingsDataLabel">ניהול נתונים ותחזוקה</div>
           <div class="sset-block">
@@ -1859,32 +1871,51 @@ async function executeReset() {
     return;
   }
 
+  if (clearQueue) {
+    const qCnt = (store(K.q) || []).length;
+    const dCnt = (store(K.delQ) || []).length;
+    const wCnt = (store(K.wstdQ) || []).length;
+    if (qCnt + dCnt + wCnt > 0) {
+      const msg = `⚠️ קיימים פריטים שטרם סונכרנו לשרת:\n` +
+                  `דיווחים: ${qCnt} | מחיקות: ${dCnt} | תקן שעות: ${wCnt}\n` +
+                  `מחיקת התור תאבד אותם לצמיתות. להמשיך?`;
+      if (!confirm(msg)) return;
+    }
+  }
+
   if (!confirm('האם אתה בטוח שברצונך לבצע איפוס לרכיבים שנבחרו?')) {
     return;
   }
 
   try {
     if (clearReports) {
-      localStorage.removeItem('worklog_history');
-      localStorage.removeItem('reports');
+      localStorage.removeItem(K.reps);
+      localStorage.removeItem(K.etagReps);
+      localStorage.removeItem(K.lastSync);
+      localStorage.removeItem(K.scroll);
     }
 
     if (clearQueue) {
-      localStorage.removeItem('worklog_queue');
-      localStorage.removeItem('pending_queue');
+      localStorage.removeItem(K.q);
+      localStorage.removeItem(K.delQ);
+      localStorage.removeItem(K.wstdQ);
     }
 
     if (clearSettings) {
-      localStorage.removeItem('worklog_endpoint');
-      localStorage.removeItem('worklog_sheet_url');
-      localStorage.removeItem('worklog_projects');
-      localStorage.removeItem('worklog_user');
-      localStorage.removeItem('worklog_prefs');
+      localStorage.removeItem(K.ep);
+      localStorage.removeItem(K.sheetUrl);
+      localStorage.removeItem(K.proj);
+      localStorage.removeItem(K.profile);
+      localStorage.removeItem(K.prefs);
+      localStorage.removeItem(K.rounding);
+      localStorage.removeItem(K.theme);
+      localStorage.removeItem(K.lang);
+      localStorage.removeItem(K.maxLocal);
     }
 
     if (clearWStd) {
-      localStorage.removeItem('worklog_wstandard');
-      localStorage.removeItem('workstandard_data');
+      localStorage.removeItem(K.wstandard);
+      localStorage.removeItem(K.wstdSync);
     }
 
     if (clearCache) {
@@ -1903,7 +1934,7 @@ async function executeReset() {
     if (typeof toast === 'function') toast('האיפוס בוצע בהצלחה! מרענן...', 'success');
 
     setTimeout(() => {
-      window.location.reload(true);
+      window.location.reload();
     }, 800);
 
   } catch (err) {
@@ -2480,7 +2511,7 @@ function importConfirm(){
     batchKeys.add(k);return true;
   });
   const skipped=_importRows.length-fresh.length;
-  const merged=[...fresh,...existing].sort((a,b)=>b.report_date.localeCompare(a.report_date)).slice(0,1000);
+  const merged=[...fresh,...existing].sort((a,b)=>b.report_date.localeCompare(a.report_date)).slice(0,getMaxLocalRecords());
   store(K.reps,merged);
   histRender();summaryRender();updateSessionBanner();
   // ── Disconnect file so re-opening modal starts clean ──
@@ -2823,7 +2854,29 @@ function buildRep(date,time){
 
 /* STORAGE */
 function markSent(id){const rs=store(K.reps)||[];const r=rs.find(x=>x.id===id);if(r)r.sent=true;store(K.reps,rs)}
-function addQ(r){const q=store(K.q)||[];if(!q.find(x=>x.id===r.id))q.push(r);store(K.q,q)}
+function stripTelemetry(r) {
+  if (!r || typeof r !== 'object') return r;
+  const copy = { ...r };
+  delete copy.telemetry_network;
+  delete copy.telemetry_hardware;
+  delete copy.telemetry_pwa;
+  delete copy.telemetry_time;
+  delete copy.gps_location;
+  delete copy.old_date;
+  return copy;
+}
+
+function addQ(r) {
+  const q = store(K.q) || [];
+  const idx = q.findIndex(x => String(x.id) === String(r.id));
+  if (idx >= 0) {
+    const prevOldDate = q[idx].old_date;
+    q[idx] = { ...r, ...(prevOldDate && r.old_date ? { old_date: prevOldDate } : {}) };
+  } else {
+    q.push(r);
+  }
+  store(K.q, q);
+}
 function pendUI(){const q=store(K.q)||[];$('pending-section').classList.toggle('hidden',!q.length);$('pending-count').textContent=q.length}
 
 /* ─── UNIFIED CRUD PIPELINE (עם מנגנון שחרור UI מובטח) ─── */
@@ -2864,8 +2917,9 @@ if (action === 'delete') {
   let isSuccess = false;
   let isOffline = !navigator.onLine;
 
-  // 3. ביצוע השליחה עם Timeout מוגדר מראש (2500ms)
+  // 3. ביצוע השליחה עם Timeout מוגדר מראש (10000ms)
   if (ep && !isOffline) {
+    let timeoutId;
     try {
       const fetchPromise = fetch(ep, {
         method: 'POST',
@@ -2876,48 +2930,49 @@ if (action === 'delete') {
         priority: 'high'
       });
 
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout')), 2500)
-      );
+      const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Timeout')), 10000);
+      });
 
       await Promise.race([fetchPromise, timeoutPromise]);
       isSuccess = true;
     } catch (err) {
-      // במקרה של Timeout או בעיית רשת - השרת יקבל ברקע או שהבקשה תכנס לתור
-      isSuccess = navigator.onLine; 
+      console.warn('[dispatchAction fetch failed]', err);
+      isSuccess = false;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 // 4. עדכון LocalStorage והתורים
   try {
     let reps = store(K.reps) || [];
+    const maxRec = getMaxLocalRecords();
     if (action === 'create') {
-      payload.sent = isSuccess;
-      reps.unshift(payload);
-      reps = reps.slice(0, 300);
-      if (!isSuccess) addQ(payload);
+      const localRecord = { ...stripTelemetry(payload), sent: isSuccess };
+      reps.unshift(localRecord);
+      reps = reps.slice(0, maxRec);
+      if (!isSuccess) addQ(reqBody);
     } else if (action === 'update') {
-      payload.sent = isSuccess;
+      const localPayload = { ...stripTelemetry(payload), sent: isSuccess };
       const idx = reps.findIndex(r => r.id === payload.id);
       if (idx >= 0) {
-        const localPayload = { ...payload };
-        delete localPayload.old_date;
         reps[idx] = localPayload;
       }
-      if (!isSuccess) addQ(payload);
+      if (!isSuccess) addQ(reqBody);
     } else if (action === 'delete') {
       reps = reps.filter(r => r.id !== payload.id);
       store(K.q, (store(K.q) || []).filter(r => r.id !== payload.id));
       if (!isSuccess) {
-        const dq = store('mwl_delete_queue') || [];
+        const dq = store(K.delQ) || [];
         dq.push(payload);
-        store('mwl_delete_queue', dq);
+        store(K.delQ, dq);
       }
     }
-    
+
     // שמירה מפורשת לזיכרון לפני עדכון הרכיבים
     store(K.reps, reps);
     pendUI();
-  } finally {
+  } finally {   
     // 5. שחרור מובטח של ה-UI ורענון תצוגת הבאנר המקומי
     if (uiButton) {
       uiButton.disabled = false;
@@ -3966,6 +4021,8 @@ function openM(id){
     const sheetUrl=store(K.sheetUrl);
     $('sheet-link-section').style.display=sheetUrl?'':'none';
     if(sheetUrl)$('sheet-link').href=sheetUrl;
+    const maxLocalEl=$('settings-max-local');
+    if(maxLocalEl)maxLocalEl.value=getMaxLocalRecords();
     prefsLoadUI();projChipsRender();
     const lang=window._lang||'he';
     document.querySelectorAll('.seg-btn[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
@@ -3986,6 +4043,12 @@ function settingsSave(){
   if(ep)store(K.ep,ep);else localStorage.removeItem(K.ep);
   const su=$('settings-sheet-url').value.trim();
   if(su)store(K.sheetUrl,su);else localStorage.removeItem(K.sheetUrl);
+  const maxLocalEl=$('settings-max-local');
+  if(maxLocalEl){
+    const rawMax=parseInt(maxLocalEl.value,10);
+    if(Number.isFinite(rawMax))store(K.maxLocal,Math.min(20000,Math.max(100,rawMax)));
+    else localStorage.removeItem(K.maxLocal);
+  }
   prefsSave();
   profileSave(); // v3.7.0
   toast(t('toastSettingsSaved'),'success');buzz([20,20,40]);closeM('modal-settings');updateMenuSheetLink();
@@ -4133,16 +4196,24 @@ async function syncFromSheet(fromDate = '') {
       const serverReportIds = new Set(data.reports.map(r => String(r.id)));
       const unsentToKeep = unsentLocalInWindow.filter(r => !serverReportIds.has(String(r.id)));
 
+      const maxRec = getMaxLocalRecords();
       const merged = [...data.reports, ...unsentToKeep, ...olderLocal];
       merged.sort((a, b) => getSortKey(b).localeCompare(getSortKey(a)));
-      store(K.reps, merged.slice(0, 500));
+      if (merged.length > maxRec) {
+        console.warn(`[syncFromSheet] local cap reached: ${merged.length} > ${maxRec}`);
+      }
+      store(K.reps, merged.slice(0, maxRec));
     } else {
+      const maxRec = getMaxLocalRecords();
       const sheetIds = new Set(data.reports.map(r => String(r.id)).filter(Boolean));
       const localUnsent = local.filter(r => !r.sent && !sheetIds.has(String(r.id)));
-      
+
       const merged = [...data.reports, ...localUnsent];
       merged.sort((a, b) => getSortKey(b).localeCompare(getSortKey(a)));
-      store(K.reps, merged.slice(0, 500));
+      if (merged.length > maxRec) {
+        console.warn(`[syncFromSheet] local cap reached: ${merged.length} > ${maxRec}`);
+      }
+      store(K.reps, merged.slice(0, maxRec));
     }
 
     if (Array.isArray(data.projects)) {
