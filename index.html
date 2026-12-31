@@ -67,7 +67,7 @@ button:disabled {
 .workday-chip input{position:absolute;opacity:0;width:0;height:0}
 .workday-chip:has(input:checked){background:var(--limeDim);border-color:var(--lime);color:var(--lime)}
 
-/* ── NOTIFICATION SYSTEM v4.5.7 ── */
+/* ── NOTIFICATION SYSTEM v4.5.8 ── */
 .offline-banner{position:fixed;top:0;left:0;right:0;
   background:var(--red,#ef4444);color:#fff;text-align:center;
   padding:calc(var(--safeT,0px)+8px) 16px 8px;
@@ -1584,8 +1584,8 @@ details summary::-webkit-details-marker{display:none}
 
 
 <!-- שימוש ב-PHP/Template Engine או הזרקה ידנית של מספר הגרסה בסיומת -->
-<script src="app.js?v=4.5.7"></script>
-<script src="i18n.js?v=4.5.7"></script>
+<script src="app.js?v=4.5.8"></script>
+<script src="i18n.js?v=4.5.8"></script>
    
 <script>
 /* ─────────────────────────────────────────────────────
@@ -1595,12 +1595,12 @@ details summary::-webkit-details-marker{display:none}
 /* BOOT */
 
 /* ═══════════════════════════════════════════════════════
-   NOTIFICATION SYSTEM  v4.5.7
+   NOTIFICATION SYSTEM  v4.5.8
    Manages: Offline banner · PWA Install · Update Prompt · Toast
    ═══════════════════════════════════════════════════════ */
 const NotificationSystem = {
   settings: { showNetworkStatus: true },
-  currentVersion: '4.5.7',
+  currentVersion: '4.5.8',
   deferredInstallPrompt: null,
   _wasOffline: false,   // track previous state for auto-cleanup
 
@@ -1890,7 +1890,8 @@ async function executeReset() {
   try {
     if (clearReports) {
       localStorage.removeItem(K.reps);
-      localStorage.removeItem(K.etagReps);
+      localStorage.removeItem('mwl_etag_reports');
+      localStorage.removeItem('mwl_etag_wstd');
       localStorage.removeItem(K.lastSync);
       localStorage.removeItem(K.scroll);
     }
@@ -2122,9 +2123,11 @@ function migrateData(prevVer){
   // v3.5+: ensure new keys exist without overwriting
   if(!store(K.profile)) store(K.profile,{name:'',role:''});
   if(store(K.rounding)===null) store(K.rounding,0);
-  // Note: mwl_clients was used in v3.3-v3.4, removed in v3.5 — no migration needed
-  // Keep all other keys as-is — reports, settings, projects, prefs untouched
+  // Stage 3 cleanup: remove legacy ETag keys from existing devices
+  localStorage.removeItem('mwl_etag_reports');
+  localStorage.removeItem('mwl_etag_wstd');
 }
+
 function vBadgeInit(){
   [$('version-badge'),$('menu-vbadge')].forEach(el=>{
     if(!el)return;
@@ -2216,8 +2219,6 @@ async function fullSyncUnlimited() {
     await flushDeleteQueue();
 
     // 2. איפוס ETags לצורך כפיית משיכה מלאה מול הגיליון ללא מטמון 304
-    localStorage.removeItem('mwl_etag_reports');
-    localStorage.removeItem('mwl_etag_wstd');
 
     // 3. הרצת סנכרון מלא במקביל — ללא העברת fromDate / deltaDate
     const [reportsCount, wstdSuccess] = await Promise.all([
@@ -3984,9 +3985,7 @@ function settingsInit(){
     btn.textContent=t('toastSyncStart2')||'⏳ מסנכרן...';
     toast(t('toastSyncStart2'),'warn',1500);
     try{
-      // Force re-fetch by clearing ETag
-      localStorage.removeItem('mwl_etag_reports');
-      // Also sweep unsent locals into queue before pulling
+      // Sweep unsent locals into queue before pulling
       const rAll=store(K.reps)||[];
       const qAll=store(K.q)||[];
       const qIds=new Set(qAll.map(r=>r.id));
@@ -4140,28 +4139,20 @@ async function syncFromSheet(fromDate = '') {
   const ep = store(K.ep);
   if (!ep || !navigator.onLine) return -1;
   try {
-    const headers = {};
-    const etag = fromDate ? null : store('mwl_etag_reports');
-    if (etag) headers['If-None-Match'] = etag;
-
     let url = ep + '?action=getReports';
     if (fromDate) url += `&fromDate=${fromDate}&t=${Date.now()}`;
     else url += `&t=${Date.now()}`;
 
-    const fetchOpts = { headers, cache: 'no-store' };
+    const fetchOpts = { cache: 'no-store' };
     if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
-      fetchOpts.signal = AbortSignal.timeout(6000); // ניתוק אוטומטי אם אין תקשורת תוך 6 שניות
+      fetchOpts.signal = AbortSignal.timeout(fromDate ? 6000 : 15000);
     }
 
     const res = await fetch(url, fetchOpts);
-    if (res.status === 304) return 0;
-    
-    if (!fromDate) {
-      const newEtag = res.headers.get('ETag');
-      if (newEtag) store('mwl_etag_reports', newEtag);
-    }
-    
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
     const data = await res.json();
+     
     if (!Array.isArray(data.reports)) return 0;
 
     let local = store(K.reps) || [];
