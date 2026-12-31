@@ -1,11 +1,11 @@
 // ============================================================
-//  MyWorkLog – Google Apps Script  v6.19
+//  MyWorkLog – Google Apps Script  v6.20
 //  כולל: נעילת LockService + סינון כפילויות מלא + buildDayAttRows מאוחד
 //        + sortAttendanceSheet יציב + שימור טלמטריה בעריכה + תיקון אזור זמן
 //        + Record_ID אופציונלי בסוף Tasks + תשתית API_KEY מדורגת (כבויה כברירת מחדל)
 // ============================================================
 
-const SCRIPT_VERSION    = '6.19';
+const SCRIPT_VERSION    = '6.20';
 
 const SHEET_NAME        = 'WorkLog';
 const SHEET_ATTENDANCE  = 'Attendance';
@@ -914,103 +914,13 @@ function deleteRowById(ss, sheetName, id, col) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  פונקציות עזר (משוחזרות — ההדבקה שלך נקטעה באמצע fmtDateCell; בדוק תאימות לפני דריסה)
+//  פונקציות עזר מאוחדות 
 // ─────────────────────────────────────────────────────────────────────────────
 function fmtDateCell(v) {
   if (!v) return '';
   if (v instanceof Date) {
     if (isNaN(v.getTime())) return '';
     return Utilities.formatDate(v, getAppTz(), 'yyyy-MM-dd');
-  }
-  const s = String(v).trim();
-  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const dmy = s.match(/^(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{4})/);
-  if (dmy) return `${dmy[3]}-${pad(dmy[2])}-${pad(dmy[1])}`;
-  return s;
-}
-
-function parseTimeCell(v) {
-  if (!v) return '';
-  if (v instanceof Date) {
-    if (isNaN(v.getTime())) return '';
-    return Utilities.formatDate(v, getAppTz(), 'HH:mm');
-  }
-  const s = String(v).trim(), hms = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-  if (hms) return hms[1].padStart(2, '0') + ':' + hms[2];
-  const n = parseFloat(s);
-  if (!isNaN(n) && n >= 0 && n < 1) {
-    const tot = Math.round(n * 1440);
-    return String(Math.floor(tot / 60)).padStart(2, '0') + ':' + String(tot % 60).padStart(2, '0');
-  }
-  const dm = s.match(/(\d{1,2}):(\d{2})/);
-  if (dm) return dm[1].padStart(2, '0') + ':' + dm[2];
-  return s;
-}
-
-function pad(n) {
-  return String(n).padStart(2, '0');
-}
-
-function translateCategory(cat) {
-  const c = String(cat || '').trim().toLowerCase();
-  const map = { entry: 'כניסה', exit: 'יציאה', task: 'משימה' };
-  return map[c] || cat || '';
-}
-
-function reverseCategory(val) {
-  const s = String(val || '').trim();
-  const low = s.toLowerCase();
-  if (low === 'entry' || s.startsWith('כניסה')) return 'entry';
-  if (low === 'exit'  || s.startsWith('יציאה')) return 'exit';
-  if (low === 'task'  || s.startsWith('משימה')) return 'task';
-  return low;
-}
-
-function getOrCreateSheet(ss, name, headers) {
-  let sh = ss.getSheetByName(name);
-  if (!sh) {
-    sh = ss.insertSheet(name);
-    sh.appendRow(headers);
-    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
-    sh.setFrozenRows(1);
-  }
-  return sh;
-}
-
-function autoFormatLastRow(sheet, numCols) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return;
-  const range = sheet.getRange(lastRow, 1, 1, numCols);
-  range.setFontWeight('normal').setVerticalAlignment('middle');
-}
-
-function jsonResp(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function ok(msg) {
-  return jsonResp({ status: 'ok', message: msg });
-}
-
-function errResp(msg) {
-  return jsonResp({ status: 'error', message: String(msg) });
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-function fmtDateCell(v) {
-  if (!v) return '';
-  if (v instanceof Date) {
-    if (isNaN(v.getTime())) return '';
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Jerusalem',
-      year: 'numeric', month: '2-digit', day: '2-digit'
-    }).formatToParts(v);
-    const yp = parts.find(p => p.type === 'year').value;
-    const mp = parts.find(p => p.type === 'month').value;
-    const dp = parts.find(p => p.type === 'day').value;
-    return `${yp}-${mp}-${dp}`;
   }
   const s = String(v).trim();
   if (!s) return '';
@@ -1026,13 +936,13 @@ function fmtDateCell(v) {
     if (p1 > 12) { day = p1; mon = p2; }
     else if (p2 > 12) { day = p2; mon = p1; }
     else { day = p1; mon = p2; }
-    return `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return `${yr}-${pad(mon)}-${pad(day)}`;
   }
   const dot = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);
   if (dot) {
     let day = parseInt(dot[1], 10), mon = parseInt(dot[2], 10), yr = parseInt(dot[3], 10);
     if (yr < 100) yr += (yr < 50 ? 2000 : 1900);
-    return `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return `${yr}-${pad(mon)}-${pad(day)}`;
   }
   return s;
 }
@@ -1055,31 +965,49 @@ function parseTimeCell(v) {
   return s;
 }
 
-function pad(n)       { return String(n).padStart(2, '0'); }
-function ok(msg)      { return ContentService.createTextOutput(JSON.stringify({ status: 'ok', message: msg })).setMimeType(ContentService.MimeType.JSON); }
-function errResp(msg) { return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: String(msg) })).setMimeType(ContentService.MimeType.JSON); }
-function jsonResp(o)  { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function translateCategory(cat) {
+  const c = String(cat || '').trim().toLowerCase();
+  return { entry: 'כניסה', exit: 'יציאה', task: 'משימה' }[c] || cat || '';
+}
+
+function reverseCategory(val) {
+  const s = String(val || '').trim();
+  const low = s.toLowerCase();
+  if (low === 'entry' || s.startsWith('כניסה')) return 'entry';
+  if (low === 'exit'  || s.startsWith('יציאה')) return 'exit';
+  if (low === 'task'  || s.startsWith('משימה')) return 'task';
+  return low;
+}
 
 function getOrCreateSheet(ss, name, headers) {
   let sheet = ss.getSheetByName(name);
   if (!sheet) {
     sheet = ss.insertSheet(name);
+    const hRow = sheet.getRange(1, 1, 1, headers.length);
+    hRow.setValues([headers]);
+    hRow.setFontWeight('bold');
+    hRow.setBackground('#1a1d27');
+    hRow.setFontColor('#4ade80');
     sheet.setFrozenRows(1);
     headers.forEach((_, i) => sheet.setColumnWidth(i + 1, i >= 2 ? 200 : 130));
   }
-  const hRow = sheet.getRange(1, 1, 1, headers.length);
-  hRow.setValues([headers]);
-  hRow.setFontWeight('bold');
-  hRow.setBackground('#1a1d27');
-  hRow.setFontColor('#4ade80');
-  sheet.setFrozenRows(1);
   return sheet;
 }
 
-function autoFormatLastRow(sheet, colCount) {
+function autoFormatLastRow(sheet, numCols) {
   const r = sheet.getLastRow();
-  if (r % 2 === 0) sheet.getRange(r, 1, 1, colCount).setBackground('#f8f9fa');
+  if (r <= 1) return;
+  const range = sheet.getRange(r, 1, 1, numCols);
+  range.setFontWeight('normal').setVerticalAlignment('middle');
+  if (r % 2 === 0) range.setBackground('#f8f9fa');
 }
 
-function translateCategory(c) { return { entry: 'כניסה', exit: 'יציאה', task: 'משימה' }[c] || c; }
-function reverseCategory(h)   { const k = String(h || '').trim(); return { 'כניסה': 'entry', 'יציאה': 'exit', 'משימה': 'task' }[k] || k; }
+function jsonResp(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function ok(msg)      { return jsonResp({ status: 'ok', message: msg }); }
+function errResp(msg) { return jsonResp({ status: 'error', message: String(msg) }); }
