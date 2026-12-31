@@ -2806,7 +2806,7 @@ function buildRep(date,time){
       inp.classList.add('input-err');
       inp.focus();
       setTimeout(()=>inp.classList.remove('input-err'),1500);
-      toast(t('toastNoDesc'),'warn');buzz([80,40,80]);return null;
+      toast(t('toastNoProject'),'warn');buzz([80,40,80]);return null;
     }
     const ps=store(K.proj)||[];
     if(proj&&!ps.includes(proj)){ps.push(proj);store(K.proj,ps);projLoad();}
@@ -3566,14 +3566,14 @@ function renderMonthlyWCStats(year, month, reports) {
 
   for (let d = 1; d <= lastDate; d++) {
     const ds = `${year}-${pad(month + 1)}-${pad(d)}`;
-    const { status, actualMins: am, minMins, dayType, stdHours } = getDayStatus(ds, reports);
-    
-    const isStdWorkDay = minMins > 0 || (stdHours > 0);
+    const { status, actualMins: am, minMins, dayType } = getDayStatus(ds, reports);
+
+    const isStdWorkDay = minMins > 0;
     if (isStdWorkDay) totalStdWorkDays++;
 
-// ספירת ימי חופש: יום עם תקן שדווח עליו חופש
-        if (dayType === 'vacation' && isStdWorkDay) vacDays++;
-        if (dayType === 'sick') sickDays++;
+    // ספירת ימי חופש ומחלה עקבית עם הדוח השנתי והטווח: ימים בעלי תקן בלבד
+    if (dayType === 'vacation' && isStdWorkDay) vacDays++;
+    if (dayType === 'sick' && isStdWorkDay) sickDays++;
 
         const hasReport = am > 0 || ['vacation', 'sick', 'sabbatical'].includes(dayType);
 
@@ -4758,7 +4758,9 @@ async function buildReportWorkbook(fromDate, toDate){
     if(!pairs.length && !(isPaid && minMins > 0)) continue;
     
     const devMins = minMins > 0 ? actualMins - minMins : null;
-    const devStr = devMins !== null ? (devMins >= 0 ? '+' : '') + minsToHHMM(Math.abs(devMins)) : '';
+    const devStr = devMins !== null
+      ? (devMins === 0 ? '0:00' : (devMins > 0 ? '+' : '-') + minsToHHMM(Math.abs(devMins)))
+      : '';
     
     if(!pairs.length && isPaid && minMins > 0){
       attRows.push([ds, '—', '—', minsToHHMM(actualMins), stdStr, devStr, notes || dayType]);
@@ -4811,7 +4813,7 @@ async function buildReportWorkbook(fromDate, toDate){
   const wb=XLSX.utils.book_new();
 
   const ws1=XLSX.utils.aoa_to_sheet([ATT_COLS,...attRows]);
-  ws1['!cols']=[{wch:13},{wch:9},{wch:9},{wch:10},{wch:16},{wch:12}];
+  ws1['!cols']=[{wch:13},{wch:9},{wch:9},{wch:10},{wch:16},{wch:12},{wch:24}];
   XLSX.utils.book_append_sheet(wb,ws1,'Attendance');
 
   const ws2=XLSX.utils.aoa_to_sheet([TASK_COLS,...(taskRows.length?taskRows:[['אין משימות']])]);
