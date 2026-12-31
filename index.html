@@ -1959,26 +1959,30 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     const timeInactive = Date.now() - lastActiveTime;
 
-    // 1. אם עברו מעל 5 דקות של חוסר פעילות וקיימת גרסה חדשה שממתינה — מעדכנים ומפנה
+    // 1. אם עברו מעל 5 דקות של חוסר פעילות וקיימת גרסה ממתינה — מפעילים ומאפשרים ל-controllerchange לרענן פעם אחת
     if (timeInactive >= IDLE_TIMEOUT_MS && navigator.serviceWorker) {
       navigator.serviceWorker.getRegistration().then(reg => {
         if (reg && reg.waiting) {
           reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-          window.location.reload();
-          return;
         }
       });
+      return;
     }
 
-    // 2. איפוס זמן פעילות והרצת סנכרון רקע רגיל
+    // 2. איפוס זמן פעילות, ריקון תורים ממתינים והרצת סנכרון רקע
     lastActiveTime = Date.now();
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
-        if (typeof bgSync === 'function') bgSync();
+        if (navigator.onLine) {
+          const q = store(K.q) || [];
+          const delQ = store(K.delQ) || [];
+          if (q.length || delQ.length) await syncQ();
+        }
+        if (typeof bgSync === 'function') await bgSync();
       } catch (err) {
         console.error('[visibilitychange sync error]', err);
       }
-    }, 500); 
+    }, 500);
   }
 });
 
@@ -2151,9 +2155,6 @@ function applyTheme(th){
   // v3.7.0: sync settings label
   themeSettingsSync();
 }
-
-/* LANG */
-function langInit(){window._lang=localStorage.getItem('mwl_lang')||'he';applyLang(window._lang)}
 
 /* PREFS */
 function prefsApply(){if(!getP().animations)document.body.classList.add('no-anim')}
@@ -4308,28 +4309,6 @@ async function syncQ() {
     toast(t('toastSynced', ok), 'success');
   }
 }
-
-/* ─── מאזינים אוטומטיים לתעדוף סנכרון ברקע (מתוקן) ─── */
-
-// 1. סנכרון מיידי ברגע שהמכשיר חוזר להיות אונליין
-window.addEventListener('online', async () => {
-  console.log('📶 Network is online. Triggering immediate sync...');
-  await syncQ();
-  if (typeof bgSync === 'function') {
-    await bgSync();
-  }
-});
-
-// 2. סנכרון אוטומטי בעת חזרה לאפליקציה/כרטיסייה (Visibility Change)
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && navigator.onLine) {
-    const q = store(K.q) || [];
-    const delQ = store(K.delQ) || [];
-    if (q.length || delQ.length) {
-      await syncQ();
-    }
-  }
-});
 
 async function delReport(id){
   if(!confirm(t('confirmDelReport')||'למחוק דיווח זה?'))return;
